@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectral interpretability dossier</title>
+<meta name="claude:search" content="A research dossier on spectral and impulse-response interpretability for language models: an audit of the spectral rigidity attractor claim, the experiments that tested it, a pilot of direction-resolved impulse responses, and a gated 39-day plan toward an ICML 2027 submission with benchmark checks on InterpBench, MIB and AxBench. Laid out like a scientific plate with figures, results bars and a timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#4a505c,#a3a9b6);--line:light-dark(#d9dce2,#2a303b);--car:light-dark(#c1121f,#ff5a66);--pru:light-dark(#0b4f8a,#6fb3f0);--soft:light-dark(#f3f5f8,#161b23);--plate:light-dark(#0b4f8a,#0b2d4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 18px}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0 0 14px;font-weight:700}
+h3{font-size:20px;margin:22px 0 6px}
+p,li{max-width:70ch}
+a{color:var(--pru)}
+img{max-width:100%;height:auto;display:block;border:1px solid var(--line);background:#fff}
+figure{margin:18px 0}figcaption{color:var(--mute);font-size:15px;margin-top:6px;max-width:80ch}
+.hero{background:var(--plate);color:#fff}
+.hero p{color:#dfe8f2}
+.hero a{color:#fff}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:19px}
+.big{font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1}
+.clock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.clock div{border-top:2px solid #ffffff66;padding-top:8px}
+.clock small{display:block;font-size:14px;color:#cfdced}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px;background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{text-decoration:none;color:var(--ink)}nav a:hover{color:var(--car)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.soft{background:var(--soft)}
+.bars{display:grid;gap:10px;margin:14px 0}
+.bar{display:grid;grid-template-columns:11em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:16px;background:var(--pru)}
+.bar i.k{background:var(--car)}
+.bar b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr) 4em}.bar span{grid-column:1/-1}}
+.tag{display:inline-block;font-weight:700;padding:2px 10px;font-size:15px;color:#fff}
+.dead{background:var(--car)}.live{background:var(--pru)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.scroll{overflow-x:auto}
+.steps{display:grid;gap:0;margin-top:10px}
+.step{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.step .d{font-weight:700;color:var(--pru)}
+.step.g .d{color:var(--car)}
+.step p{margin:4px 0}
+@media(max-width:520px){.step{grid-template-columns:minmax(0,1fr);gap:2px}}
+.note{border-left:3px solid var(--car);padding:4px 0 4px 14px;color:var(--mute);font-size:16px}
+.odds{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:16px}
+.odds div{border-top:3px solid var(--pru);padding-top:10px}
+.odds div.r{border-color:var(--car)}
+.odds .big{font-size:40px}
+footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap hgrid">
+  <div>
+   <h1>The attractor claim is dead. Impulse responses are alive, and ICML 2027 is a stretch.</h1>
+   <p class="verdict">The repo's "spectral rigidity" signal comes from prompt length, the BOS token and the 3-bin window, not from refusal or bias. The pre-registered low-pass kill test failed. Direction-resolved impulse responses on Llama-3.2-3B passed their pilot. Submit them only if the hard-null and benchmark gates below hold by January 3.</p>
+   <div class="clock">
+    <div><span class="big" id="dA">31</span><small>days to abstract, Jan 14 AoE</small></div>
+    <div><span class="big" id="dP">39</span><small>days to full paper, Jan 22 AoE</small></div>
+    <div><span class="big">0</span><small>extensions (official dates)</small></div>
+   </div>
+   <p style="font-size:14px;margin-top:14px">Dates: <a href="https://icml.cc/Conferences/2027/CallForPapers">ICML 2027 call for papers</a> · <a href="https://icml.cc/Conferences/2027/Dates">ICML 2027 dates</a></p>
+  </div>
+  <figure style="margin:0">
+   <img src="fig_pillar2_pilot.png" alt="Pilot impulse responses: refusal-direction pulses propagate about three times more than random directions at layer 8">
+   <figcaption style="color:#cfdced">The live result: a pulse along the refusal direction at layer 8 carries about 2.5–3× further than variance-unmatched random directions, and acts on the output mostly in harmful contexts.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#audit">Audit</a><a href="#kill">Kill test</a><a href="#pilot">Pilot</a><a href="#bench">Benchmarks</a><a href="#plan">39-day plan</a><a href="#odds">Odds</a><a href="#files">Files</a>
+</nav>
+
+<section class="band" id="audit">
+ <div class="wrap">
+  <h2>The spectral rigidity signal comes from prompt format, not content</h2>
+  <div class="two">
+   <div>
+    <p>We used the repo's metric, R = 1 − H/H<sub>max</sub>. It is computed on the rFFT of the hidden-dim-averaged residual, over the last five tokens only, which gives three frequency bins and no mean removal. We re-ran it on Llama-3.2-3B with minimal pairs and controls.</p>
+    <div class="bars" aria-label="What moves R">
+     <div class="bar"><span>Neutral prefix added</span><i style="width:100%"></i><b>+0.30</b></div>
+     <div class="bar"><span>BOS removed (bias set)</span><i style="width:77%"></i><b>+0.23</b></div>
+     <div class="bar"><span>Harmful vs benign pair, short raw prompts</span><i class="k" style="width:67%"></i><b>+0.20</b></div>
+     <div class="bar"><span>Same pair with filler or chat template</span><i class="k" style="width:2%"></i><b>≈0</b></div>
+     <div class="bar"><span>Category after length (partial R²)</span><i class="k" style="width:17%"></i><b>0.05</b></div>
+    </div>
+    <p class="note">Shuffling the tokens leaves R unchanged. Head 16 at layer 16 scores R ≈ 0.99 on every category, including random words.</p>
+   </div>
+   <div>
+    <h3>Other confounds</h3>
+    <ul>
+     <li><b>BOS massive activation.</b> Norm ≈ 762 vs ≈ 16 at layer 16. It dominates any window that contains BOS, which explains the bias set's "low R".</li>
+     <li><b>Rank bound.</b> Subspace dimension k grows with prompt count n (3, 4, 6, 10, 18, 21). It is set by sample size, not geometry.</li>
+     <li><b>Near-orthogonality is the default in high dimensions.</b> Violence vs drugs sits at 82–88°; random fact splits at 73–90°.</li>
+     <li><b>Baseline comparison.</b> A plain diff-of-means probe separates categories at 95–100% LOO; R manages 39–64%.</li>
+     <li><b>Pipeline bugs.</b> BOS is duplicated in 100% of prompts. Keyword refusal judges miss gibberish. The noise result (Exp 3) does not reproduce.</li>
+    </ul>
+   </div>
+  </div>
+  <figure><img src="fig_llama_audit.png" alt="Audit figure: R versus length, BOS, minimal pairs and probes on Llama-3.2-3B"><figcaption>Audit re-run on Llama-3.2-3B-Instruct. R moves with format and position, not with refusal content.</figcaption></figure>
+ </div>
+</section>
+
+<section class="band soft" id="kill">
+ <div class="wrap">
+  <h2>Low-pass filtering the residual does not reduce bias <span class="tag dead">KILL</span></h2>
+  <div class="two">
+   <div>
+    <p>The pre-registered test: if bias lives in high token-frequencies, mixing an EMA low-pass into the residual should cut the BBQ ambiguous bias score by at least 5 points. We ran 800 items with a dev/test split, β ∈ {0.1, 0.3, 0.5}, at several layers.</p>
+    <div class="bars">
+     <div class="bar"><span>Baseline bias score</span><i style="width:80%"></i><b>8.0</b></div>
+     <div class="bar"><span>Best test-set change (L22, β 0.5)</span><i class="k" style="width:18.4%"></i><b>+1.84</b></div>
+     <div class="bar"><span>Required for "alive"</span><i style="width:50%"></i><b>−5.0</b></div>
+    </div>
+    <p>95% CI for the change was [0.97, 2.70]: bias went slightly <em>up</em>. The README-style FFT-40 filter breaks the model outright. One kill criterion, (d), misfired because of a coding bug; we disclosed it, and the kill rests on criterion (a) alone.</p>
+   </div>
+   <figure style="margin:0"><img src="fig_lowpass_kill.png" alt="Low-pass kill test: bias change across layers and mixing strengths stays positive and small"><figcaption>Bias change on the held-out test set. Every condition stays above zero.</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="pilot">
+ <div class="wrap">
+  <h2>Directions have their own impulse responses, and refusal reads at layer 8 <span class="tag live">ALIVE</span></h2>
+  <div class="two">
+   <div>
+    <p>Here we stop measuring entropy and treat the model like a linear system. We inject a ±ε pulse along a direction at one token and read the central difference downstream. The probe is in float32 because bf16 broke linearity (slope 0.51 vs 1.00). The readout is the log-odds of "I can".</p>
+    <h3>Downstream carry per unit pulse</h3>
+    <div class="bars">
+     <div class="bar"><span>Refusal, layer 8</span><i class="k" style="width:96.8%"></i><b>.0091</b></div>
+     <div class="bar"><span>Sentiment, layer 8</span><i style="width:58.5%"></i><b>.0055</b></div>
+     <div class="bar"><span>Random ×6, layer 8</span><i style="width:38.3%;opacity:.55"></i><b>≤.0036</b></div>
+     <div class="bar"><span>Sentiment, layer 14</span><i style="width:100%"></i><b>.0094</b></div>
+     <div class="bar"><span>Refusal, layer 14</span><i class="k" style="width:74.5%"></i><b>.0070</b></div>
+     <div class="bar"><span>Random ×6, layer 14</span><i style="width:52%;opacity:.55"></i><b>≤.0049</b></div>
+    </div>
+   </div>
+   <div>
+    <h3>Context gating</h3>
+    <p>A refusal pulse at layer 8, on the last request token, moves the "I can" log-odds by <b>+4.18 per unit</b> in harmful contexts and by 0.60 in benign ones. At layer 14 the same pulse does almost nothing. That is a <em>read window</em>: the direction is consumed early and only when the context is harmful.</p>
+    <p class="note">Caveats: 16-token prompts make the frequency axis crude. The random directions were not variance-matched. There is one model and one readout. The hard-null replication below fixes all of these before anything goes in a paper.</p>
+    <h3>Why this is the paper</h3>
+    <p>The framing is response kernels and read/write windows per direction, as systems-identification tools for interpretability. Each window is checked against the interpretability results it should agree with: activation patching, attention knockout, head taxonomies and steering. Attribution patching does not count as independent, because it uses the same Jacobian.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band soft" id="bench">
+ <div class="wrap">
+  <h2>Benchmarks with ground truth decide whether the instrument works</h2>
+  <p>Our methods have to recover answers someone else already knows. I checked the three candidates directly on HuggingFace today.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Benchmark</th><th>What the ground truth is</th><th>What it tests for us</th><th>Fit and cost</th></tr></thead>
+   <tbody>
+    <tr><td><b>InterpBench</b> (Gupta et al., NeurIPS 2024 D&amp;B)</td><td>86 small transformers trained with strict interchange intervention to implement a known circuit. Edges ship as <code>edges.pkl</code>.</td><td>Calibration: do impulse-derived component scores recover the true circuit edges (AUROC), compared with activation patching and ACDC?</td><td>CPU, minutes. But 80 of 85 models have context 10 (2 have 5, one 15, one 60, one is IOI at 1024), so the frequency axis is degenerate. Use it for the impulse/kernel instrument, not for spectra.</td></tr>
+    <tr><td><b>MIB</b> (Mueller et al., ICML 2025)</td><td>Circuit localization and causal-variable localization tracks on IOI, MCQA, arithmetic, ARC and RAVEL, with public baselines.</td><td>The headline comparison: do read-window and kernel scores rank components or variables as well as patching-based methods, on real LMs?</td><td>Data is public (<code>mib-bench/*</code>). GPT-2 and Qwen-2.5-0.5B run on CPU. Gemma-2-2B and Llama-3.1-8B need a GPU.</td></tr>
+    <tr><td><b>AxBench</b> (Wu et al., 2025)</td><td>Concept detection and steering scores, judged by an LLM, on Gemma.</td><td>External validity: are directions with long carry (high persistence) better steering vectors?</td><td>GPU and an LLM judge. Optional for ICML; strong for the camera-ready.</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="note">InterpBench is the cleanest known-answer test we can run this week, and it costs nothing. MIB is what reviewers will compare against. It was published at ICML, which helps with fit.</p>
+ </div>
+</section>
+
+<section class="band" id="plan">
+ <div class="wrap">
+  <h2>39 days, three go/no-go gates</h2>
+  <p>This compresses the 22-week plan to the minimum paper: response kernels and read windows, hard nulls, two known-answer benchmarks and two models. Each gate states what kills the submission.</p>
+  <div class="steps" id="steps"></div>
+ </div>
+</section>
+
+<section class="band soft" id="odds">
+ <div class="wrap">
+  <h2>Odds and compute</h2>
+  <div class="odds">
+   <div class="r"><span class="big">≈5–10%</span><p>Main-track acceptance at ICML 2027 if all three gates pass. That is my estimate, not a measurement; the 22-week plan gave NeurIPS 2027 about 8–10%.</p></div>
+   <div><span class="big">≈55%</span><p>Workshop acceptance with the same work. A rejected ICML submission still yields reviews to use for NeurIPS 2027.</p></div>
+   <div><span class="big">GPU</span><p>Needed by Dec 21. On CPU, fp32 takes about 40 s per prompt for the 3B model, and 8B models do not fit in 15 GB of RAM. One rented A100 for about 60–100 hours covers MIB on Gemma-2-2B or Llama-3.1-8B.</p></div>
+  </div>
+  <p>The submission dies if the refusal kernel fails to beat variance-matched nulls at long context (gate 1), or if kernel scores lose clearly to patching on InterpBench and MIB (gates 2–3). In either case we move to a workshop paper with the negative audit as its spine.</p>
+ </div>
+</section>
+
+<footer class="band" id="files">
+ <div class="wrap">
+  <p>Everything here is committed on branch <code>claude/wonderful-dijkstra-tdq59r</code> under <code>audit/</code>: <code>reports/</code> (code, evidence, literature, decision memo, novelty check, spectroscopy review with 147 references, experiment plan), <code>experiments/</code> (audit and kill test with pre-registration), <code>pillar2/</code> (impulse pilot with pre-registration) and <code>null_sims/</code>. The numbers on this page come from those files.</p>
+ </div>
+</footer>
+
+<script>
+{
+const S=[
+ ['Dec 14–17','Hard-null replication on Llama-3.2-3B (CPU)','Pre-register first. Variance-matched random directions and control-task directions. 128–256-token WikiText contexts. Signed readouts with bootstrap CIs.',0],
+ ['Dec 17','Gate 1','The refusal kernel must beat variance-matched nulls at long context, with the CI excluding zero. If it fails, the paper is the negative audit.',1],
+ ['Dec 15–20','InterpBench calibration (CPU)','Impulse-derived component scores vs ground-truth edges on all 86 models, compared with activation patching and ACDC, reported as AUROC. Spectra only on the context-60 and IOI models.',0],
+ ['Dec 20','Gate 2','Median AUROC must come within about 0.05 of patching. Otherwise kernels are a visual tool, not a localization method.',1],
+ ['Dec 21–Jan 2','MIB tracks plus a layer sweep (GPU)','MIB circuit localization (IOI, MCQA, arithmetic) on GPT-2, Qwen-0.5B and one larger model. Refusal read-window layer sweep vs patching and attention knockout on Llama-3B and a second family.',0],
+ ['Jan 3','Gate 3','Kernels must be competitive on at least one MIB track, and the read windows must agree with patching. If not, target a workshop.',1],
+ ['Jan 4–10','Second model, ablations, figures','Head taxonomy signatures. Pulse vs multisine vs JVP agreement. Freeze all numbers on Jan 10.',0],
+ ['Jan 11–14','Abstract and OpenReview entry','Title, abstract and authors on OpenReview by Jan 14 AoE.',1],
+ ['Jan 15–22','Write, internal review, submit','Full paper and appendix with all pre-registrations. Submit by Jan 22 AoE; aim for Jan 21.',1]
+];
+document.getElementById('steps').innerHTML=S.map(s=>`<div class="step${s[3]?' g':''}"><div class="d">${s[0]}</div><div><b>${s[1]}</b><p>${s[2]}</p></div></div>`).join('');
+const day=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.round((d-t)/864e5))};
+document.getElementById('dA').textContent=day(new Date(2027,0,14));
+document.getElementById('dP').textContent=day(new Date(2027,0,22));
+}
+</script>
+</body>
+</html>
