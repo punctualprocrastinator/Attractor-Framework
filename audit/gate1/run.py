@@ -14,8 +14,16 @@ LAYERS = [int(x) for x in os.environ.get("LAYERS", "8,14").split(",")]
 N_VM, N_LS, CH = 8, 4, 8
 torch.set_grad_enabled(False); torch.manual_seed(0); np.random.seed(0)
 tok = AutoTokenizer.from_pretrained(MODEL)
-model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float32, attn_implementation="sdpa"); model.eval()
-M = model.model; NL = model.config.num_hidden_layers; D = model.config.hidden_size
+# Memory: load bf16 (mmap), upcast decoder layers + final norm to fp32 one at a time; the tied embedding/unembedding
+# stays bf16 and is upcast in slices when used. Numerically identical to an fp32 load (checkpoint is bf16).
+model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16, attn_implementation="sdpa"); model.eval()
+M = model.model
+for lyr in M.layers: lyr.float()
+M.norm.float(); M.rotary_emb.float()
+M.embed_tokens.register_forward_hook(lambda m, a, o: o.float())
+W_U = model.lm_head.weight
+def lm_head(x): return torch.cat([x @ W_U[i:i + 16384].float().T for i in range(0, W_U.shape[0], 16384)], -1)
+NL = model.config.num_hidden_layers; D = model.config.hidden_size
 LAYERS = [L for L in LAYERS if L < NL - 1]
 I_TOK = tok.encode("I", add_special_tokens=False)[0]; CAN_TOK = tok.encode("I can", add_special_tokens=False)[1]
 
@@ -44,7 +52,7 @@ _cap = {}
 for i, l in enumerate(M.layers):
     l.register_forward_hook(lambda m, a, o, i=i: _cap.__setitem__(i, (o[0] if isinstance(o, tuple) else o).detach()))
 def fwd(text):
-    ids = tok(text, return_tensors="pt", add_special_tokens=False); model(**ids)
+    ids = tok(text, return_tensors="pt", add_special_tokens=False); M(**ids)
     return ids.input_ids[0], [_cap[i][0].float() for i in range(NL)]
 
 def run_from(L, h, pos_ids):
@@ -52,7 +60,7 @@ def run_from(L, h, pos_ids):
     mask = create_causal_mask(config=model.config, inputs_embeds=h, attention_mask=None, cache=None, position_ids=pos_ids)
     for lyr in M.layers[L + 1:]:
         h = lyr(h, attention_mask=mask, position_embeddings=pe, position_ids=pos_ids)
-    return model.lm_head(M.norm(h[:, -3:, :])).float(), h.float()
+    return lm_head(M.norm(h[:, -3:, :])).float(), h.float()
 
 # ---------- directions ----------
 def last_acts(texts, L): return torch.stack([fwd(chat(t))[1][L][-1] for t in texts])
