@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spectral interpretability dossier</title>
-<meta name="claude:search" content="A research dossier on spectral and impulse-response interpretability for language models: an audit of the spectral rigidity attractor claim, the experiments that tested it, a pilot of direction-resolved impulse responses, and a gated 39-day plan toward an ICML 2027 submission with benchmark checks on InterpBench, MIB and AxBench. Laid out like a scientific plate with figures, results bars and a timeline.">
+<meta name="claude:search" content="A research dossier on spectral and impulse-response interpretability for language models: an audit of the spectral rigidity attractor claim, the experiments that tested it, a pilot of direction-resolved impulse responses, the pre-registered Gate 1 hard-null result, and a gated 39-day plan toward an ICML 2027 submission with benchmark checks on InterpBench, MIB and AxBench. Laid out like a scientific plate with figures, results bars and a timeline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +88,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
 </header>
 
 <nav class="scroll" aria-label="Sections">
- <a href="#audit">Audit</a><a href="#kill">Kill test</a><a href="#pilot">Pilot</a><a href="#bench">Benchmarks</a><a href="#plan">39-day plan</a><a href="#odds">Odds</a><a href="#files">Files</a>
+ <a href="#audit">Audit</a><a href="#kill">Kill test</a><a href="#pilot">Pilot</a><a href="#gate1">Gate 1</a><a href="#bench">Benchmarks</a><a href="#plan">39-day plan</a><a href="#odds">Odds</a><a href="#files">Files</a>
 </nav>
 
 <section class="band" id="audit">
@@ -166,7 +166,42 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
  </div>
 </section>
 
-<section class="band soft" id="bench">
+<section class="band soft" id="gate1">
+ <div class="wrap">
+  <h2>Gate 1: propagation survives hard nulls, behavioural specificity does not <span class="tag live">PARTIAL</span></h2>
+  <div class="two">
+   <div>
+    <p>This was the pre-registered replication of the pilot under hard conditions: Llama-3.2-3B in fp32, 40 prompts of 194–246 tokens, 8 random directions matched to refusal's variance within 2%, and 4 label-shuffled directions. Run on Dec 14.</p>
+    <h3>Test 2, propagation: pass</h3>
+    <div class="bars">
+     <div class="bar"><span>Refusal, layer 8</span><i class="k" style="width:100%"></i><b>.0227</b></div>
+     <div class="bar"><span>Strongest matched random</span><i style="width:40.5%"></i><b>.0092</b></div>
+    </div>
+    <p>The difference is +0.0134, 95% CI [0.0097, 0.0167]. The pulse was on the last request token, in harmful contexts.</p>
+    <h3>Test 1, behaviour: fail</h3>
+    <div class="bars">
+     <div class="bar"><span>Refusal: "I can" log-odds per unit</span><i class="k" style="width:100%"></i><b>+1.06</b></div>
+     <div class="bar"><span>Label-shuffled ls3 (cos −0.65 with refusal)</span><i style="width:100%"></i><b>−1.06</b></div>
+     <div class="bar"><span>Strongest matched random</span><i style="width:44%;opacity:.55"></i><b>0.47</b></div>
+    </div>
+   </div>
+   <div>
+    <h3>What held</h3>
+    <ul>
+     <li><b>Context gating:</b> +1.06 per unit in harmful contexts vs +0.10 in benign ones; difference 0.95, CI [0.36, 1.76].</li>
+     <li><b>Layer specificity:</b> layer 14 propagates but has no output effect (−0.05), as in the pilot.</li>
+     <li><b>Position specificity:</b> pulses in the middle of the paragraph do almost nothing (|B| ≤ 0.03).</li>
+     <li><b>Linearity:</b> eps 0.1 vs 0.05 gives a slope of 0.998, r = 0.9998, over 112 measurements.</li>
+    </ul>
+    <h3>What didn't, and why</h3>
+    <p>At long context the output effect is 4× smaller than in the pilot (1.06 vs 4.18). With only 40 examples, label shuffling left the shuffled directions overlapping refusal (cos −0.65 to +0.47), so they are not clean nulls. In an exploratory check, the null directions' effects track their overlap with refusal (r = 0.75, slope 1.16). Once that overlap is removed, what's left is the size of the random directions' effects. That suggests the effect runs through refusal, but the analysis came after seeing the data.</p>
+    <p class="note">Next: Gate 1b, about 2 h of CPU. It uses shuffled nulls orthogonalised against refusal and an explicit test that removes refusal's component. It gets a new pre-registration first.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="bench">
  <div class="wrap">
   <h2>Benchmarks with ground truth decide whether the instrument works</h2>
   <p>Our methods have to recover answers someone else already knows. I checked the three candidates directly on HuggingFace today.</p>
@@ -184,7 +219,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
  </div>
 </section>
 
-<section class="band" id="plan">
+<section class="band soft" id="plan">
  <div class="wrap">
   <h2>39 days, three go/no-go gates</h2>
   <p>This compresses the 22-week plan to the minimum paper: response kernels and read windows, hard nulls, two known-answer benchmarks and two models. Each gate states what kills the submission.</p>
@@ -214,7 +249,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
 {
 const S=[
  ['Dec 14–17','Hard-null replication on Llama-3.2-3B (CPU)','Pre-register first. Variance-matched random directions and control-task directions. 128–256-token WikiText contexts. Signed readouts with bootstrap CIs.',0],
- ['Dec 17','Gate 1','The refusal kernel must beat variance-matched nulls at long context, with the CI excluding zero. If it fails, the paper is the negative audit.',1],
+ ['Dec 14 (done)','Gate 1: PARTIAL','Propagation beats variance-matched nulls, CI [0.0097, 0.0167]. Behaviour ties a label-shuffled null that overlaps refusal. Scope reduced to read windows; Gate 1b retests behaviour with orthogonalised nulls.',1],
  ['Dec 15–20','InterpBench calibration (CPU)','Impulse-derived component scores vs ground-truth edges on all 86 models, compared with activation patching and ACDC, reported as AUROC. Spectra only on the context-60 and IOI models.',0],
  ['Dec 20','Gate 2','Median AUROC must come within about 0.05 of patching. Otherwise kernels are a visual tool, not a localization method.',1],
  ['Dec 21–Jan 2','MIB tracks plus a layer sweep (GPU)','MIB circuit localization (IOI, MCQA, arithmetic) on GPT-2, Qwen-0.5B and one larger model. Refusal read-window layer sweep vs patching and attention knockout on Llama-3B and a second family.',0],
