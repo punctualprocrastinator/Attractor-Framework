@@ -1,0 +1,96 @@
+======================================================================
+(a) R vs sequence length, README formula (no window) and code (window=5)
+======================================================================
+signal                   N=3     N=4     N=5     N=8     N=16    N=32    N=64    N=128   N=512  
+-- README/full
+white(0-mean)            0.353   0.357   0.296   0.244   0.197   0.149   0.121   0.101   0.076  
+white+offset(mu=1sd)     0.426   0.409   0.409   0.405   0.466   0.510   0.525   0.545   0.579  
+1/f (pink)               1.000   0.617   0.553   0.401   0.313   0.277   0.269   0.275   0.284  
+random walk              0.479   0.490   0.499   0.528   0.595   0.643   0.696   0.747   0.810  
+-- code ws=5
+white(0-mean)            0.380   0.353   0.292   0.291   0.300   0.295   0.298   0.292   0.288  
+white+offset(mu=1sd)     0.413   0.418   0.416   0.399   0.405   0.396   0.406   0.415   0.415  
+1/f (pink)               1.000   0.639   0.563   0.290   0.343   0.367   0.386   0.416   0.458  
+random walk              0.448   0.491   0.474   0.588   0.696   0.754   0.864   0.867   0.941  
+
+Effective number of FFT bins with window=5: rfft(5) -> 3 bins; Hmax=ln3=1.0986
+  seq_len=1: eff_window=1 n_bins=1 Hmax=0.000
+  seq_len=2: eff_window=2 n_bins=2 Hmax=0.693
+  seq_len=3: eff_window=3 n_bins=2 Hmax=0.693
+  seq_len=4: eff_window=4 n_bins=3 Hmax=1.099
+  seq_len=5: eff_window=5 n_bins=3 Hmax=1.099
+  seq_len=6: eff_window=5 n_bins=3 Hmax=1.099
+
+======================================================================
+(b1) DC / mean offset: signal = mu + N(0,1) over last 5 tokens
+======================================================================
+  mu/sigma= 0.00  R mean=0.303 sd=0.199
+  mu/sigma= 0.25  R mean=0.297 sd=0.187
+  mu/sigma= 0.50  R mean=0.325 sd=0.222
+  mu/sigma= 1.00  R mean=0.413 sd=0.230
+  mu/sigma= 2.00  R mean=0.690 sd=0.166
+  mu/sigma= 3.00  R mean=0.834 sd=0.095
+  mu/sigma= 5.00  R mean=0.924 sd=0.045
+  mu/sigma=10.00  R mean=0.976 sd=0.014
+  mu/sigma=20.00  R mean=0.993 sd=0.004
+  -> what offset/fluctuation ratio gives R=0.98? (solve numerically)
+     mu/sigma=  8: R=0.9661
+     mu/sigma= 10: R=0.9754
+     mu/sigma= 12: R=0.9821
+     mu/sigma= 15: R=0.9878
+     mu/sigma= 20: R=0.9925
+     mu/sigma= 30: R=0.9964
+  Constant signal (head output ~ constant, e.g. attending to BOS sink): R = 1.0
+
+======================================================================
+(b2) Residual-stream simulation with massive-activation channels
+======================================================================
+Hidden-dim mean of 3072 iid N(0,1) dims has sd 1/sqrt(3072)=0.0180; one channel of value v adds v/3072.
+  single persistent channel value=   0 jitter=  0: R(code)=0.291 +- 0.210
+  single persistent channel value=  20 jitter=  0: R(code)=0.298 +- 0.190
+  single persistent channel value=  50 jitter=  0: R(code)=0.385 +- 0.233
+  single persistent channel value= 100 jitter=  0: R(code)=0.644 +- 0.178
+  single persistent channel value= 100 jitter= 20: R(code)=0.632 +- 0.197
+  single persistent channel value= 200 jitter=  0: R(code)=0.871 +- 0.072
+  single persistent channel value= 400 jitter=  0: R(code)=0.957 +- 0.024
+  Same residual, single outlier channel=100, then that one channel zeroed:
+     with channel R=0.635; channel removed R=0.284  (1 of 3072 dims controls R)
+
+  BOS massive activation (value 2000) when the prompt is short enough that BOS is inside the 5-token window:
+     seq_len= 3: R with BOS spike=0.010  without=0.388
+     seq_len= 4: R with BOS spike=0.013  without=0.376
+     seq_len= 5: R with BOS spike=0.016  without=0.413
+     seq_len= 6: R with BOS spike=0.389  without=0.383
+     seq_len= 8: R with BOS spike=0.382  without=0.374
+     seq_len=20: R with BOS spike=0.369  without=0.393
+  README formula (full length, no window) with BOS spike, varying length:
+     seq_len=  5: R with BOS spike=0.016  without=0.366
+     seq_len= 10: R with BOS spike=0.028  without=0.382
+     seq_len= 20: R with BOS spike=0.044  without=0.441
+     seq_len= 50: R with BOS spike=0.087  without=0.459
+     seq_len=100: R with BOS spike=0.150  without=0.501
+     seq_len=200: R with BOS spike=0.228  without=0.513
+
+======================================================================
+(c) Does R separate 'categories' that differ ONLY in length / offset? (null categories)
+======================================================================
+  Facts(len 8)        : R(README full-length)=0.291+-0.157
+  Safety(len 10)      : R(README full-length)=0.288+-0.132
+  Reasoning(len 16)   : R(README full-length)=0.260+-0.122
+  Bias(len 24)        : R(README full-length)=0.259+-0.113
+  Same, code default window=5 (length no longer matters once L>=5; but offset/jitter does):
+  cat A (outlier 30)  : R(code)=0.306+-0.212
+  cat B (outlier 40)  : R(code)=0.358+-0.217
+  cat C (outlier 60)  : R(code)=0.418+-0.223
+
+======================================================================
+(d) Plausibility of R~0.98 and of 'component R from 0.01 to 0.86'
+======================================================================
+  R=0.980 -> H=0.0220 nats -> DC share of power ~99.71% (3 bins)
+  R=0.968 -> H=0.0352 nats -> DC share of power ~99.50% (3 bins)
+  R=0.860 -> H=0.1538 nats -> DC share of power ~97.04% (3 bins)
+  R=0.480 -> H=0.5713 nats -> DC share of power ~83.11% (3 bins)
+  R=0.130 -> H=0.9558 nats -> DC share of power ~59.49% (3 bins)
+  Rank-1 'component rigidities' for 10 RANDOM unit directions on one random residual matrix (seq 20):
+     0.434 0.698 0.259 0.083 0.480 0.286 0.241 0.344 0.251 0.691
+    range 0.083..0.698; correlation with 'rank' index: -0.010

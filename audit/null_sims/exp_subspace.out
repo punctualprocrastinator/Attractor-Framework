@@ -1,0 +1,49 @@
+======================================================================
+0. Null distribution of R (code, window=5) for pure white noise
+======================================================================
+  mean=0.292 sd=0.202 q05=0.026 q50=0.265 q95=0.686
+  P(R<0.02)=0.039  P(R>0.48)=0.171  P(R>0.86)=0.009
+  max over 24 'heads' of pure-noise R: mean=0.754, q05=0.555  (scan_layer_heads argmax selection bias)
+
+======================================================================
+1. k chosen by variance threshold is bounded by n_samples (rank bound)
+======================================================================
+  n=   3 random isotropic vectors: reasoning-k=  2 (100.0%)  attractor-k=  3 (100.0%)  attractor-k(no max_rank cap)=   3
+  n=   4 random isotropic vectors: reasoning-k=  3 (100.0%)  attractor-k=  4 (100.0%)  attractor-k(no max_rank cap)=   4
+  n=   5 random isotropic vectors: reasoning-k=  4 (100.0%)  attractor-k=  5 (100.0%)  attractor-k(no max_rank cap)=   5
+  n=   6 random isotropic vectors: reasoning-k=  5 (100.0%)  attractor-k=  6 (100.0%)  attractor-k(no max_rank cap)=   6
+  n=   8 random isotropic vectors: reasoning-k=  7 (100.0%)  attractor-k=  8 (100.0%)  attractor-k(no max_rank cap)=   8
+  n=  20 random isotropic vectors: reasoning-k= 18 (95.4%)  attractor-k= 18 (99.1%)  attractor-k(no max_rank cap)=  18
+  n=  60 random isotropic vectors: reasoning-k= 56 (96.1%)  attractor-k= 50 (98.6%)  attractor-k(no max_rank cap)=  53
+  n= 130 random isotropic vectors: reasoning-k=120 (95.3%)  attractor-k= 50 (94.6%)  attractor-k(no max_rank cap)= 112
+  Note: find_reasoning_enforcer_heads ships exactly 4 prompts per domain -> centered rank <= 3.
+
+======================================================================
+2. 'Effective rank ~120' of a single head's OV matrix is ~ its maximal rank d_head=128
+======================================================================
+  random head OV: nonzero SVs=128, eff_rank_threshold(0.99)=127, ratio-method=125.3
+  random head OV: nonzero SVs=128, eff_rank_threshold(0.99)=127, ratio-method=125.3
+  random head OV: nonzero SVs=128, eff_rank_threshold(0.99)=127, ratio-method=125.3
+  anisotropic head (SV decay 10x): eff_rank_threshold(0.99)=122
+
+======================================================================
+3. Principal angles / projection overlap between RANDOM subspaces in R^3072
+======================================================================
+  k=  1: min angle= 89.1 deg, max angle= 89.1 deg, overlap= 1.50%
+  k=  2: min angle= 88.3 deg, max angle= 89.4 deg, overlap= 2.26%
+  k=  3: min angle= 87.4 deg, max angle= 89.6 deg, overlap= 3.00%
+  k=  5: min angle= 86.3 deg, max angle= 89.8 deg, overlap= 3.91%
+  k= 10: min angle= 84.2 deg, max angle= 89.8 deg, overlap= 5.61%
+  k= 20: min angle= 81.3 deg, max angle= 89.8 deg, overlap= 8.08%
+  k= 50: min angle= 75.8 deg, max angle= 89.9 deg, overlap=12.77%
+  README: 'principal angles 87.6-89.6 deg, overlap 2.5%' for Violence vs Drugs.
+
+  Pipeline-faithful null: extract_attractor_subspace for two DIFFERENT heads on the SAME random inputs.
+  Subspace lies in range(W_O_head) (128-d per head); different heads' output ranges are near-orthogonal by construction.
+  same inputs (n=8), two random heads: k=8,8; angles 85.7-89.9 deg; overlap 4.62%
+
+======================================================================
+4. Stacking per-head outputs from different heads/layers into one PCA (create_killer_visualization.py)
+======================================================================
+  pure-noise inputs, 3 random heads: PC var explained=[0.12540624 0.10490584 0.06781175]
+  mean within-cluster radius=3.41, mean centroid separation=9.38  -> 'geometric independence' from coordinate mismatch alone
